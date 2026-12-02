@@ -1,302 +1,103 @@
-import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { ArrowRight, Clock3, House, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { circularOffset, wrapIndex } from "./carousel";
-import { FEATURES, FEATURE_EVENT, type Feature } from "./site-data";
-import { Eyebrow, Reveal } from "./ui";
+import { planService, scrollToId, SERVICES } from "./site-data";
+import { Reveal } from "./ui";
 
-const AUTO_MS = 5000;
+const FEATURED_KEY: string = "";
 
-function CardFace({
-  feature,
-  index,
-  total,
-  active,
-}: {
-  feature: Feature;
-  index: number;
-  total: number;
-  active: boolean;
-}) {
-  const Icon = feature.icon;
+function HomeMark({ className }: { className?: string }) {
   return (
-    <div className="card-frame shadow-[var(--shadow-card)]">
-      <div className="card-glass relative flex h-[380px] flex-col overflow-hidden p-7 sm:h-[400px]">
-        <div className="card-glare" />
-        <Icon aria-hidden className="absolute -bottom-10 -right-10 h-52 w-52 text-cyan/[0.05]" strokeWidth={1} />
-        <div className="relative flex items-start justify-between">
-          <div key={active ? "on" : "off"} className={cn("icon-tile", active && "is-active")}>
-            <Icon className="h-7 w-7" strokeWidth={1.6} />
-          </div>
-          <span className="font-display text-sm text-on-dark-muted">
-            0{index + 1}
-            <span className="opacity-40"> / 0{total}</span>
-          </span>
-        </div>
-        <div className="relative mt-auto [transform:translateZ(40px)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-cyan">{feature.tagline}</p>
-          <h3 className="mt-2 font-display text-[1.9rem] font-normal leading-tight text-on-dark">{feature.title}</h3>
-          <p className="mt-3 text-sm leading-relaxed text-on-dark-muted">{feature.description}</p>
-          {feature.link && (
-            <a
-              href={feature.link.href}
-              target="_blank"
-              rel="noreferrer noopener"
-              tabIndex={active ? 0 : -1}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-cyan hover:underline"
-            >
-              {feature.link.label}
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
+    <span className={cn("relative inline-grid place-items-center text-navy", className)}>
+      <House className="h-full w-full" strokeWidth={1.8} />
+      <Plus className="absolute top-[45%] h-[46%] w-[46%] text-care-red" strokeWidth={4} />
+    </span>
   );
 }
 
 export function FeatureShowcase() {
-  const n = FEATURES.length;
-  const [active, setActive] = useState(0);
-  const [hovering, setHovering] = useState(false);
-  const [focusWithin, setFocusWithin] = useState(false);
-  const [spread, setSpread] = useState(320);
-  const reduced = useReducedMotion() ?? false;
-  const sectionRef = useRef<HTMLElement>(null);
-  const inView = useInView(sectionRef, { amount: 0.35 });
-  const paused = hovering || focusWithin || !inView || reduced;
-  const dragStart = useRef<number | null>(null);
-  const dragged = useRef(false);
-
-  const go = useCallback((i: number) => setActive(wrapIndex(i, n)), [n]);
-
-  useEffect(() => {
-    if (paused) return;
-    const t = window.setTimeout(() => setActive((a) => wrapIndex(a + 1, n)), AUTO_MS);
-    return () => window.clearTimeout(t);
-  }, [active, paused, n]);
-
-  useEffect(() => {
-    const onFeature = (e: Event) => {
-      const d = (e as CustomEvent<number>).detail;
-      if (typeof d === "number") go(d);
-    };
-    window.addEventListener(FEATURE_EVENT, onFeature);
-    return () => window.removeEventListener(FEATURE_EVENT, onFeature);
-  }, [go]);
-
-  useEffect(() => {
-    const update = () => {
-      const w = window.innerWidth;
-      setSpread(w < 640 ? Math.min(w * 0.6, 240) : w < 1024 ? 270 : 330);
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  const onSectionMove = (e: ReactPointerEvent<HTMLElement>) => {
-    const el = sectionRef.current;
-    if (!el || reduced) return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    el.style.setProperty("--my", `${e.clientY - r.top}px`);
-  };
-
-  const onTilt = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (reduced || e.pointerType !== "mouse") return;
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    el.style.setProperty("--rx", `${(0.5 - y) * 14}deg`);
-    el.style.setProperty("--ry", `${(x - 0.5) * 18}deg`);
-    el.style.setProperty("--gx", `${x * 100}%`);
-    el.style.setProperty("--gy", `${y * 100}%`);
-  };
-  const resetTilt = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    el.style.setProperty("--rx", "0deg");
-    el.style.setProperty("--ry", "0deg");
-  };
-
-  const current = FEATURES[active];
-
   return (
-    <section
-      id="services"
-      ref={sectionRef}
-      onPointerMove={onSectionMove}
-      aria-labelledby="services-title"
-      className="relative isolate overflow-hidden bg-navy-deep pb-32 pt-24 text-on-dark sm:pt-32"
-    >
-      <div aria-hidden className="spotlight absolute inset-0 -z-10" />
-      <div aria-hidden className="grid-lines absolute inset-0 -z-10 opacity-70" />
-      <div
-        aria-hidden
-        className="absolute left-1/2 top-[58%] -z-10 h-[340px] w-[min(900px,90vw)] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--cyan)_16%,transparent),transparent)] blur-2xl"
-      />
-
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
-          <Reveal className="max-w-2xl">
-            <Eyebrow>Our services</Eyebrow>
-            <h2 id="services-title" className="mt-5 font-display text-[clamp(2.3rem,5vw,4rem)] font-light leading-[1.02] tracking-tight">
-              Five promises, <span className="italic text-gradient-brand">one neighbourhood pharmacy.</span>
-            </h2>
-          </Reveal>
-          <Reveal delay={0.15} className="max-w-sm">
-            <p className="text-on-dark-muted">
-              Everything we do at Two Brothers Healthcare comes back to these commitments, for every visitor and every
-              family in our community.
-            </p>
-          </Reveal>
-        </div>
-      </div>
-
-      <Reveal delay={0.1} y={50}>
-        <div
-          role="region"
-          aria-roledescription="carousel"
-          aria-label="What we offer"
-          className={cn("relative mt-16 select-none", paused && "is-paused")}
-          onMouseEnter={() => setHovering(true)}
-          onMouseLeave={() => setHovering(false)}
-          onFocus={() => setFocusWithin(true)}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowRight") go(active + 1);
-            if (e.key === "ArrowLeft") go(active - 1);
-          }}
-          onPointerDown={(e) => {
-            dragStart.current = e.clientX;
-            dragged.current = false;
-          }}
-          onPointerUp={(e) => {
-            if (dragStart.current === null) return;
-            const dx = e.clientX - dragStart.current;
-            dragStart.current = null;
-            if (Math.abs(dx) > 45) {
-              dragged.current = true;
-              go(active + (dx < 0 ? 1 : -1));
-            }
-          }}
-        >
-          <div className="relative mx-auto h-[540px] w-full [perspective:1600px] sm:h-[580px]">
-            <div className="absolute inset-0 [transform-style:preserve-3d]">
-              {FEATURES.map((f, i) => {
-                const off = circularOffset(i, active, n);
-                const abs = Math.abs(off);
-                const isActive = off === 0;
-                return (
-                  <div
-                    key={f.key}
-                    role="group"
-                    aria-roledescription="slide"
-                    aria-label={`${i + 1} of ${n}: ${f.title}`}
-                    aria-hidden={!isActive}
-                    data-active={isActive}
-                    onClick={() => {
-                      if (!isActive && !dragged.current) go(i);
-                    }}
-                    className={cn(
-                      "absolute left-1/2 top-4 w-[280px] transition-[transform,opacity,filter] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] sm:w-[340px]",
-                      !isActive && "cursor-pointer",
-                    )}
-                    style={{
-                      transform: `translateX(-50%) translateX(${off * spread}px) translateZ(${-abs * 220}px) rotateY(${-off * 30}deg) scale(${1 - abs * 0.05})`,
-                      opacity: abs > 2 ? 0 : 1 - abs * 0.3,
-                      zIndex: 10 - abs,
-                      filter: isActive ? "none" : `saturate(${1 - abs * 0.25}) brightness(${1 - abs * 0.12})`,
-                    }}
-                  >
-                    <div
-                      className={cn("card-tilt", isActive && "transition-transform")}
-                      onPointerMove={isActive ? onTilt : undefined}
-                      onPointerLeave={isActive ? resetTilt : undefined}
-                      style={{ transform: isActive ? undefined : "none" }}
-                    >
-                      <motion.div
-                        animate={{ y: isActive ? -10 : 0 }}
-                        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                      >
-                        <CardFace feature={f} index={i} total={n} active={isActive} />
-                      </motion.div>
-                    </div>
-                    {/* mirror reflection */}
-                    <div aria-hidden className="card-reflection pointer-events-none absolute inset-x-0 top-full mt-4 opacity-80">
-                      <div className="[transform:scaleY(-1)]">
-                        <CardFace feature={f} index={i} total={n} active={false} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+    <section id="services" aria-labelledby="services-title" className="relative overflow-hidden bg-card py-14 text-navy sm:py-20">
+      <div aria-hidden className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-care-sky" />
+      <div aria-hidden className="absolute -bottom-32 -right-24 h-72 w-96 rounded-full bg-care-sky" />
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
+        <Reveal className="text-center">
+          <div className="flex items-center justify-center gap-5">
+            <span aria-hidden className="hidden h-px w-32 bg-navy sm:block" />
+            <span className="inline-flex items-center gap-3 rounded-full border border-border bg-care-sky px-4 py-1.5 text-sm font-semibold">
+              <HomeMark className="h-5 w-5" /> Our Services
+            </span>
+            <span aria-hidden className="hidden h-px w-32 bg-navy sm:block" />
           </div>
+          <h2 id="services-title" className="mt-6 font-sans text-[clamp(1.7rem,3.2vw,2.6rem)] font-extrabold leading-tight tracking-tight">
+            Professional Homecare Services
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground">
+            Quality care, expert support, and compassionate service — right at your doorstep.
+          </p>
+          <span aria-hidden className="mx-auto mt-6 block h-1 w-24 rounded-full bg-care-red" />
+        </Reveal>
 
-          <div className="relative z-20 mx-auto -mt-10 flex max-w-md flex-col items-center gap-5 px-5">
-            <div className="h-6 overflow-hidden text-center" aria-live="polite">
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={current?.key}
-                  initial={{ y: 18, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: -18, opacity: 0 }}
-                  transition={{ duration: 0.35 }}
-                  className="text-sm text-on-dark-muted"
+        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {SERVICES.map((service, i) => {
+            const featured = service.key === FEATURED_KEY;
+            return (
+              <Reveal key={service.key} delay={i * 0.05}>
+                <button
+                  type="button"
+                  onClick={() => planService(service.key)}
+                  aria-label={`${service.title}: plan this care`}
+                  className={cn(
+                    "group relative grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-2xl border p-4 text-left transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)] cursor-pointer",
+                    featured ? "border-care-red bg-care-blush shadow-[var(--shadow-soft)]" : "border-border bg-card",
+                  )}
                 >
-                  <span className="font-semibold text-on-dark">{current?.title}</span> — {current?.tagline}
-                </motion.p>
-              </AnimatePresence>
-            </div>
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => go(active - 1)}
-                aria-label="Previous service"
-                className="grid h-12 w-12 place-items-center rounded-full glass-dark transition-colors hover:bg-on-dark/10"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <div className="flex items-center gap-2">
-                {FEATURES.map((f, i) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => go(i)}
-                    aria-label={`Show ${f.title}`}
-                    aria-current={i === active ? "true" : undefined}
-                    className={cn(
-                      "relative h-1.5 overflow-hidden rounded-full bg-on-dark/15 transition-all duration-500",
-                      i === active ? "w-12" : "w-4 hover:bg-on-dark/30",
-                    )}
-                  >
-                    {i === active && (
-                      <span
-                        key={`${active}-${paused}`}
-                        className="dot-progress absolute inset-0 rounded-full bg-[image:var(--gradient-brand)]"
-                        style={{ ["--dur" as string]: `${AUTO_MS}ms` }}
-                      />
-                    )}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => go(active + 1)}
-                aria-label="Next service"
-                className="grid h-12 w-12 place-items-center rounded-full glass-dark transition-colors hover:bg-on-dark/10"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
+                  {featured && (
+                    <span className="absolute -top-4 right-10 inline-flex items-center gap-1.5 rounded-full bg-care-red px-4 py-1.5 text-sm font-semibold text-on-dark">
+                      <Clock3 className="h-4 w-4" /> Available 24/7
+                    </span>
+                  )}
+                  <span className={cn("grid h-16 w-16 shrink-0 place-items-center rounded-full", featured ? "bg-care-red/10 text-care-red" : "bg-care-sky text-navy")}>
+                    <service.icon className="h-7 w-7" strokeWidth={1.8} />
+                  </span>
+                  <span className="flex min-h-20 min-w-0 flex-col border-l border-border pl-4">
+                    <span className="mb-1 inline-flex w-fit rounded-full bg-care-sky px-2.5 py-0.5 text-[11px] font-semibold text-navy">{service.category}</span>
+                    <span className="text-base font-bold">{service.title}</span>
+                    <span className="mt-1 pr-9 text-xs leading-relaxed text-muted-foreground">{service.details[0]}.</span>
+                    <span
+                      className={cn(
+                        "absolute bottom-4 right-4 grid h-8 w-8 place-items-center rounded-full border transition-transform group-hover:translate-x-0.5",
+                        featured ? "border-care-red bg-care-red text-on-dark" : "border-navy text-navy",
+                      )}
+                    >
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </span>
+                </button>
+              </Reveal>
+            );
+          })}
         </div>
-      </Reveal>
+
+        <Reveal className="mt-10">
+          <div className="flex flex-col items-center gap-5 rounded-2xl bg-care-sky px-6 py-5 text-center sm:px-12 md:flex-row md:text-left">
+            <HomeMark className="h-11 w-11 shrink-0" />
+            <span aria-hidden className="hidden h-11 w-px bg-navy md:block" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xl font-extrabold sm:text-2xl">
+                Your Health. <span className="text-care-red">Our Priority.</span>
+              </p>
+              <p className="mt-0.5 text-sm text-muted-foreground">Because you deserve the best care, always.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => scrollToId("planner")}
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-on-dark transition-colors hover:bg-midnight cursor-pointer"
+            >
+              Plan Your Care <ArrowRight className="h-5 w-5" />
+            </button>
+          </div>
+        </Reveal>
+      </div>
     </section>
   );
 }

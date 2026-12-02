@@ -10,7 +10,6 @@ import { SiteFooter } from "@/components/common/Footer";
 import {
   FeatureStrip,
   QuickPortalCards,
-  QuickServicesGrid,
   HowItWorksSection,
   FeaturedPackagesSection,
   TrustPillarsSection,
@@ -19,6 +18,8 @@ import {
   HealthTipsPreviewSection,
   LocationHoursSection,
 } from "@/components/home/HomeSections";
+import { FeatureShowcase } from "@/components/home/FeatureShowcase";
+import { CarePlanner } from "@/components/home/CarePlanner";
 import { ShieldCheck, UserCheck, Truck, Clock } from "lucide-react";
 
 const TITLE = "Two Brothers Healthcare Pvt. Ltd. — Pharmacy, Consultation, Lab & Checkups in Lalitpur";
@@ -145,10 +146,13 @@ function Home() {
         {/* Quick Portal Cards (Patient Portal, Book Appointment, FAQ) */}
         <QuickPortalCards />
         
-        {/* 4. Quick Services Grid (5 cards) */}
-        <QuickServicesGrid />
-        
-        {/* 5. How It Works Section (3 steps) */}
+        {/* 4. Our Services Showcase (care-orbit design) */}
+        <FeatureShowcase />
+
+        {/* 5. Interactive Care Planner & Booking Section (care-orbit design) */}
+        <CarePlanner />
+
+        {/* 6. How It Works Section (3 steps) */}
         <HowItWorksSection />
         
         {/* 6. Featured Health Packages */}

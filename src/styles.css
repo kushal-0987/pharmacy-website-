@@ -69,6 +69,10 @@
   --color-leaf: #19C99A;
   --color-on-dark: #FFFFFF;
   --color-on-dark-muted: #A9DFFF;
+  --color-paper: var(--paper);
+  --color-care-red: var(--care-red);
+  --color-care-sky: var(--care-sky);
+  --color-care-blush: var(--care-blush);
 }
 
 :root {
@@ -114,6 +118,10 @@
   --leaf: #19C99A;
   --on-dark: #FFFFFF;
   --on-dark-muted: #A9DFFF;
+  --paper: oklch(0.965 0.014 95);
+  --care-red: oklch(0.5 0.2 25);
+  --care-sky: oklch(0.94 0.025 250);
+  --care-blush: oklch(0.95 0.03 15);
 
   /* Semantic (light surfaces) */
   --background: oklch(0.975 0.005 247.9);
